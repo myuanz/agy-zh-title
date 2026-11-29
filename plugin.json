@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-zh-title",
+  "displayName": "Auto ZH Title",
+  "version": "1.1.0",
+  "description": "Pure single-sidecar plugin that silently generates concise Chinese titles for new Antigravity desktop conversations, with a native panel to select any available model.",
+  "author": {
+    "name": "myuanz",
+    "url": "https://github.com/myuanz"
+  },
+  "homepage": "https://github.com/myuanz/agy-zh-title",
+  "repository": "https://github.com/myuanz/agy-zh-title",
+  "license": "MIT",
+  "keywords": [
+    "chinese",
+    "title",
+    "conversation",
+    "sidecar",
+    "automation"
+  ],
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Auto ZH Title settings panel"
+  ]
+}

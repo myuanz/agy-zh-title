@@ -1,0 +1,9 @@
+{
+  "name": "agy-zh-title-sidecar",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Settings UI and background titling worker for agy-zh-title",
+  "author": "myuanz",
+  "license": "MIT",
+  "repository": "https://github.com/myuanz/agy-zh-title"
+}

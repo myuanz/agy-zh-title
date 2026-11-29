@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto ZH Title</title>
+  <script src="/preload.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --cx-bg: var(--background, #f7f7f8);
+      --cx-surface: var(--card, #ffffff);
+      --cx-fg: var(--foreground, #1d1f21);
+      --cx-fg-2: var(--secondary-foreground, #3d4348);
+      --cx-fg-muted: var(--muted-foreground, #5d676f);
+      --cx-border: var(--border, rgba(0, 0, 0, 0.09));
+      --cx-primary: var(--primary, #1a73e8);
+      --cx-hover: color-mix(in srgb, var(--cx-fg) 5%, transparent);
+      --cx-press: color-mix(in srgb, var(--cx-fg) 9%, transparent);
+      --cx-fill: color-mix(in srgb, var(--cx-fg) 6%, transparent);
+      --cx-ring: color-mix(in srgb, var(--cx-primary) 70%, transparent);
+
+      --c-gpt: #10b981;
+      --c-flash: #0891b2;
+      --c-gemini: #2563eb;
+      --c-claude: #d97706;
+      --c-orch: #8b5cf6;
+      --c-err: #ef4444;
+
+      --cx-font: var(--font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      --cx-mono: var(--editor-font-family, "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --pad-x: 16px;
+      --col: 680px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --cx-hover: color-mix(in srgb, var(--cx-fg) 6%, transparent);
+      --cx-press: color-mix(in srgb, var(--cx-fg) 11%, transparent);
+      --cx-fill: color-mix(in srgb, var(--cx-fg) 8%, transparent);
+      --c-gpt: #34d399;
+      --c-flash: #22d3ee;
+      --c-gemini: #60a5fa;
+      --c-claude: #fbbf24;
+      --c-orch: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--cx-bg);
+      color: var(--cx-fg);
+      font-family: var(--cx-font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .hidden { display: none !important; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus { outline: none; }
+    :focus-visible { outline: 2px solid var(--cx-ring); outline-offset: 2px; }
+
+    * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--cx-fg) 22%, transparent) transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--cx-fg) 20%, transparent);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    .num { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--cx-mono); font-size: 11.5px; }
+
+    .panel {
+      max-width: var(--col);
+      margin: 0 auto;
+      padding: 14px var(--pad-x) 36px;
+    }
+
+    /* Hero Summary */
+    .summary {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cur-model-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--cx-fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .cur-model-title.paused {
+      color: var(--cx-fg-muted);
+    }
+    .summary-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Segmented toggle (same as Context panel) */
+    .segmented {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 6px;
+      background: var(--cx-fill);
+      border: 1px solid var(--cx-border);
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--cx-fg-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .seg-btn.on {
+      background: var(--cx-surface);
+      color: var(--cx-fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .seg-btn:active { transform: scale(0.96); }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--cx-fg-muted);
+      padding: 0;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .icon-btn svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn:disabled { opacity: 0.4; cursor: default; }
+    .icon-btn.spin svg { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      min-height: 18px;
+    }
+    .meta-id {
+      color: var(--cx-fg-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .toast {
+      font-size: 11.5px;
+      color: var(--cx-fg-muted);
+      flex-shrink: 0;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .toast.ok { color: #10b981; }
+    .toast.err { color: var(--c-err); }
+
+    .divider {
+      height: 1px;
+      background: var(--cx-border);
+      margin: 6px 0 10px;
+    }
+
+    /* Section Header */
+    .sec-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .sec-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--cx-fg-muted);
+    }
+
+    /* Model Rows (Context breakdown row style) */
+    .model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin: 0 -6px 14px;
+      padding: 0 6px;
+      max-height: 292px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .model-row {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px;
+      margin: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .model-row.selected {
+      background: var(--cx-fill);
+    }
+    .swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      justify-self: center;
+      opacity: 0.72;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+    .model-row.selected .swatch {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+    .model-name {
+      color: var(--cx-fg-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12.5px;
+    }
+    .model-row.selected .model-name {
+      color: var(--cx-fg);
+      font-weight: 500;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 500;
+      background: var(--cx-fill);
+      color: var(--cx-fg-muted);
+      flex-shrink: 0;
+    }
+    .badge.active {
+      color: #10b981;
+      background: color-mix(in srgb, #10b981 13%, transparent);
+    }
+    .badge.fail {
+      color: var(--c-err);
+      background: color-mix(in srgb, var(--c-err) 12%, transparent);
+    }
+
+    /* Accordions (identical to Context panel) */
+    .accordions {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--cx-border);
+    }
+    .acc {
+      border-bottom: 1px solid var(--cx-border);
+    }
+    .acc-head {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 4px;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 6px;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .acc-head::-webkit-details-marker { display: none; }
+    .chev {
+      fill: none;
+      stroke: var(--cx-fg-muted);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      transition: transform 160ms var(--ease-out);
+    }
+    .acc[open] .chev { transform: rotate(90deg); }
+    .acc-title {
+      flex: 1 1 auto;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--cx-fg-2);
+    }
+    .acc-count {
+      font-size: 12px;
+      color: var(--cx-fg-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .acc-body {
+      padding: 2px 4px 12px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .acc-empty {
+      font-size: 12px;
+      color: var(--cx-fg-muted);
+      padding: 2px 0;
+    }
+
+    /* Test playground inside accordion */
+    .test-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .test-input {
+      width: 100%;
+      min-height: 54px;
+      resize: vertical;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--cx-border);
+      background: transparent;
+      color: var(--cx-fg);
+      font-size: 12px;
+      line-height: 1.45;
+      transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    }
+    .test-input:focus {
+      border-color: var(--cx-ring);
+      background: var(--cx-surface);
+    }
+    .test-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .run-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 25px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--cx-border);
+      background: var(--cx-surface);
+      color: var(--cx-fg);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease-out), opacity 140ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .run-btn:active { transform: scale(0.96); }
+    .run-btn:disabled { opacity: 0.45; cursor: default; }
+    .test-out {
+      font-size: 12px;
+      color: var(--cx-fg-muted);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .test-out.ok { color: var(--cx-fg); font-weight: 500; }
+    .test-out.err { color: var(--c-err); }
+
+    /* History rows */
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      margin: 0 -8px;
+      border-radius: 6px;
+      font-size: 12px;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .item-name {
+      color: var(--cx-fg-2);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-name.fail { color: var(--c-err); }
+    .item-sub {
+      font-size: 11px;
+      color: var(--cx-fg-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      color: var(--cx-fg-muted);
+      font-size: 11px;
+    }
+
+    /* Skeleton */
+    .skel {
+      display: block;
+      height: 24px;
+      border-radius: 5px;
+      background: var(--cx-fill);
+      animation: skelPulse 1.4s ease-in-out infinite;
+      margin-bottom: 4px;
+    }
+    @keyframes skelPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .seg-btn:hover:not(.on) { color: var(--cx-fg); }
+      .icon-btn:hover:not(:disabled) { background: var(--cx-press); color: var(--cx-fg); }
+      .model-row:hover:not(.selected) { background: var(--cx-hover); }
+      .acc-head:hover, .item-row:hover { background: var(--cx-hover); }
+      .run-btn:hover:not(:disabled) { background: var(--cx-hover); }
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <!-- Hero Summary -->
+    <section class="summary" aria-label="Current titling model">
+      <div class="summary-top">
+        <span id="cur-label" class="cur-model-title">GPT-OSS 120B (Medium)</span>
+        <div class="summary-controls">
+          <div class="segmented" role="group" aria-label="自动命名状态">
+            <button type="button" id="btn-on" class="seg-btn on" aria-pressed="true">开启</button>
+            <button type="button" id="btn-off" class="seg-btn" aria-pressed="false">暂停</button>
+          </div>
+          <button type="button" id="refresh-btn" class="icon-btn" title="刷新模型与记录" aria-label="刷新模型与记录">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.89M13.5 3v2.8h-2.8"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="meta-strip">
+        <span id="cur-id" class="meta-id mono">gpt-oss-120b-medium</span>
+        <span id="toast" class="toast"></span>
+      </div>
+    </section>
+
+    <div class="divider" role="separator"></div>
+
+    <!-- Model Selector List -->
+    <section aria-label="Available models">
+      <div class="sec-label-row">
+        <span class="sec-label">套餐可用模型（严格使用，无兜底）</span>
+        <span id="model-count" class="sec-label num"></span>
+      </div>
+      <div id="model-list" class="model-list" role="listbox" aria-label="选择命名模型">
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel"></span>
+        <span class="skel" style="width: 78%"></span>
+      </div>
+    </section>
+
+    <!-- Accordions -->
+    <section class="accordions">
+      <details id="sec-hist" class="acc" open>
+        <summary class="acc-head">
+          <svg class="chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          <span class="acc-title">最近命名记录</span>
+          <span id="hist-count" class="acc-count">0</span>
+        </summary>
+        <div id="hist-body" class="acc-body">
+          <div class="acc-empty">暂无记录</div>
+        </div>
+      </details>
+
+      <details id="sec-test" class="acc">
+        <summary class="acc-head">
+          <svg class="chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          <span class="acc-title">试跑测试</span>
+        </summary>
+        <div class="acc-body">
+          <div class="test-box">
+            <textarea id="test-input" class="test-input" rows="2" placeholder="输入示例首条消息...">帮我排查一下为什么 docker compose 启动后 nginx 返回 502</textarea>
+            <div class="test-bar">
+              <button type="button" id="test-btn" class="run-btn">
+                <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2.2 9.5 6 3 9.8Z" fill="currentColor"/></svg>
+                <span>试跑</span>
+              </button>
+              <span id="test-out" class="test-out num"></span>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const apiFetch = (url, opts) =>
+        window.sidecar?.fetch ? window.sidecar.fetch(url, opts) : fetch(url, opts);
+
+      function syncScheme() {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--background, #f7f7f8)';
+        document.documentElement.appendChild(probe);
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        const nums = (c.match(/[\d.]+/g) || []).map(Number);
+        if (nums.length < 3) return;
+        const scale = c.startsWith('color(') ? 1 : 255;
+        const [r, g, b] = nums.slice(0, 3).map((v) => v / scale);
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const theme = lum < 0.5 ? 'dark' : 'light';
+        if (document.documentElement.dataset.theme !== theme) {
+          document.documentElement.dataset.theme = theme;
+        }
+      }
+      syncScheme();
+      new MutationObserver(syncScheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['style'],
+      });
+
+      const state = {
+        enabled: true,
+        model: 'gpt-oss-120b-medium',
+        models: [],
+        toastTimer: null,
+      };
+
+      const esc = (s) =>
+        String(s ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[c]));
+
+      function colorForModel(id) {
+        const s = String(id || '').toLowerCase();
+        if (s.includes('gpt')) return 'var(--c-gpt)';
+        if (s.includes('flash')) return 'var(--c-flash)';
+        if (s.includes('orchestrator')) return 'var(--c-orch)';
+        if (s.includes('claude')) return 'var(--c-claude)';
+        return 'var(--c-gemini)';
+      }
+
+      function showToast(text, kind = '') {
+        const el = $('toast');
+        el.textContent = text;
+        el.className = 'toast' + (kind ? ' ' + kind : '');
+        clearTimeout(state.toastTimer);
+        if (text && kind === 'ok') {
+          state.toastTimer = setTimeout(() => {
+            el.textContent = '';
+            el.className = 'toast';
+          }, 2200);
+        }
+      }
+
+      function renderHero() {
+        const found = state.models.find((m) => m.id === state.model);
+        const titleEl = $('cur-label');
+        titleEl.textContent = found ? found.label : state.model;
+        titleEl.classList.toggle('paused', !state.enabled);
+        $('cur-id').textContent = state.enabled ? state.model : `${state.model} · 已暂停`;
+
+        $('btn-on').classList.toggle('on', state.enabled);
+        $('btn-on').setAttribute('aria-pressed', String(state.enabled));
+        $('btn-off').classList.toggle('on', !state.enabled);
+        $('btn-off').setAttribute('aria-pressed', String(!state.enabled));
+      }
+
+      function renderModels() {
+        const wrap = $('model-list');
+        const list = [...state.models];
+        if (state.model && !list.some((m) => m.id === state.model)) {
+          list.unshift({ id: state.model, label: state.model });
+        }
+        // Put Lightweight / fast models first for convenience: gpt-oss & flash at top
+        const rank = (id) => {
+          if (id === 'gpt-oss-120b-medium') return 0;
+          if (id.includes('gpt')) return 1;
+          if (id.includes('flash-low')) return 2;
+          if (id.includes('flash')) return 3;
+          if (id.includes('-low')) return 4;
+          return 5;
+        };
+        list.sort((a, b) => rank(a.id) - rank(b.id));
+
+        $('model-count').textContent = list.length ? `${list.length}` : '';
+
+        if (!list.length) {
+          wrap.innerHTML = '<div class="acc-empty">未获取到模型列表</div>';
+          return;
+        }
+
+        wrap.innerHTML = list
+          .map((m) => {
+            const sel = m.id === state.model;
+            return `
+              <div class="model-row${sel ? ' selected' : ''}" role="option" aria-selected="${sel}" data-model="${esc(m.id)}" title="${esc(m.id)}">
+                <span class="swatch" style="background:${colorForModel(m.id)}"></span>
+                <span class="model-name">${esc(m.label)}</span>
+                ${sel ? '<span class="badge active">当前</span>' : ''}
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      async function updateConfig(patch) {
+        try {
+          const res = await apiFetch('/api/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patch),
+          });
+          const data = await res.json();
+          state.enabled = data.enabled;
+          state.model = data.model;
+          renderHero();
+          renderModels();
+          showToast('已保存', 'ok');
+        } catch (err) {
+          showToast('保存失败', 'err');
+        }
+      }
+
+      async function loadModels(force = false) {
+        try {
+          const res = await apiFetch(`/api/models${force ? '?refresh=1' : ''}`, { method: 'GET' });
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.models)) {
+            state.models = data.models;
+          }
+        } catch {
+          // ignore
+        }
+        renderHero();
+        renderModels();
+      }
+
+      async function loadHistory() {
+        try {
+          const res = await apiFetch('/api/history', { method: 'GET' });
+          const data = await res.json();
+          const items = data.items || [];
+          $('hist-count').textContent = String(items.length);
+          const wrap = $('hist-body');
+          if (!items.length) {
+            wrap.innerHTML = '<div class="acc-empty">新开对话后将在此显示命名记录</div>';
+            return;
+          }
+          wrap.innerHTML = items
+            .map((it) => {
+              const t = it.ts
+                ? new Date(it.ts).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
+                : '';
+              const sec = typeof it.elapsedMs === 'number' ? `${(it.elapsedMs / 1000).toFixed(1)}s` : '';
+              return `
+                <div class="item-row" title="${esc(it.promptPreview || '')}">
+                  <div class="item-main">
+                    <span class="item-name${it.ok ? '' : ' fail'}">${
+                      it.ok ? esc(it.title) : esc(it.error || '生成失败')
+                    }</span>
+                    <span class="item-sub mono">${esc(it.model || '')}${
+                      it.promptPreview ? ' · ' + esc(it.promptPreview) : ''
+                    }</span>
+                  </div>
+                  <div class="item-right num">
+                    ${it.ok ? '' : '<span class="badge fail">失败</span>'}
+                    <span>${esc(sec)}</span>
+                    <span>${esc(t)}</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        } catch {
+          // ignore
+        }
+      }
+
+      $('btn-on').addEventListener('click', () => {
+        if (!state.enabled) updateConfig({ enabled: true });
+      });
+      $('btn-off').addEventListener('click', () => {
+        if (state.enabled) updateConfig({ enabled: false });
+      });
+
+      $('refresh-btn').addEventListener('click', async () => {
+        const btn = $('refresh-btn');
+        btn.disabled = true;
+        btn.classList.add('spin');
+        await Promise.all([loadModels(true), loadHistory()]);
+        btn.classList.remove('spin');
+        btn.disabled = false;
+        showToast('已刷新', 'ok');
+      });
+
+      $('model-list').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-model]');
+        if (!row) return;
+        const next = row.dataset.model;
+        if (next && next !== state.model) {
+          state.model = next;
+          renderHero();
+          renderModels();
+          updateConfig({ model: next });
+        }
+      });
+
+      $('test-btn').addEventListener('click', async () => {
+        const prompt = $('test-input').value.trim();
+        if (!prompt) return;
+        const btn = $('test-btn');
+        const out = $('test-out');
+        btn.disabled = true;
+        out.className = 'test-out num';
+        out.textContent = '生成中...';
+        try {
+          const res = await apiFetch('/api/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt, model: state.model }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            out.className = 'test-out num ok';
+            out.textContent = `${data.title} · ${(data.elapsedMs / 1000).toFixed(1)}s`;
+          } else {
+            out.className = 'test-out num err';
+            out.textContent = data.error || '失败';
+            out.title = data.error || '';
+          }
+        } catch (err) {
+          out.className = 'test-out num err';
+          out.textContent = err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      (async () => {
+        try {
+          const res = await apiFetch('/api/config', { method: 'GET' });
+          const cfg = await res.json();
+          state.enabled = cfg.enabled !== false;
+          state.model = cfg.model || 'gpt-oss-120b-medium';
+        } catch {}
+        renderHero();
+        await Promise.all([loadModels(false), loadHistory()]);
+      })();
+    })();
+  </script>
+</body>
+</html>
